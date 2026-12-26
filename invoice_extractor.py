@@ -4,21 +4,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from google import genai
-from pydantic import BaseModel
+from models import Invoice
 
 load_dotenv()
 MODEL = "gemini-3.8-flash"
-
-class Invoice(BaseModel):
-    invoice_number: str | None
-    client_name: str | None
-    supplier_name: str | None
-    invoice_date: str | None
-    due_date: str | None
-    subtotal: float | None
-    vat: float | None
-    total: float | None
-    currency: str | None
     
 PROMPT = """Extract the data from this invoice.
 Use null for anything missing or unclear. Never guess or calculate values.

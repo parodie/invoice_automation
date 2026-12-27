@@ -1,15 +1,20 @@
 import hashlib
 import streamlit as st
 
+from pathlib import Path
+
 from models import Invoice
 from invoice_extractor import extract
 from validator import validate, can_approve
+from excel_exporter import save_record, DuplicateInvoice
 
 # SETUP
 MAX_SIZE = 10 * 1024 * 1024  # 10 MB
 TEXT_FIELDS = ["invoice_number", "client_name", "supplier_name",
                "invoice_date", "due_date", "currency"]
 AMOUNT_FIELDS = ["subtotal", "vat", "total"]
+
+EXPORT_PATH = Path("output/invoices.xlsx")
 
 st.set_page_config(page_title="AI Invoice Processor", layout="wide")
 st.title("AI Invoice Processor")
@@ -83,3 +88,15 @@ with review:
 
     if doc_id in st.session_state.approved:
         st.success("Approved")
+        if st.button("Export to Excel"):
+            try:
+                save_record(invoice, EXPORT_PATH)
+                st.success(f"Saved to {EXPORT_PATH}")
+            except DuplicateInvoice:
+                st.warning("This supplier and invoice number are already saved.")
+            except PermissionError:
+                st.error("Close the Excel file, then try again.")
+
+if EXPORT_PATH.exists():
+    st.sidebar.download_button("Download Excel", EXPORT_PATH.read_bytes(),
+                               file_name="invoices.xlsx")

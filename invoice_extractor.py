@@ -13,9 +13,8 @@ PROMPT = """Extract the data from this invoice.
 Use null for anything missing or unclear. Never guess or calculate values.
 Dates must be YYYY-MM-DD. Currency must be an ISO code such as MAD or EUR."""
 
-def extract(pdf_path: str) -> Invoice:
+def extract(pdf_bytes: bytes) -> Invoice:
     client = genai.Client()
-    pdf_bytes = Path(pdf_path).read_bytes()
     pdf_base64 = base64.b64encode(pdf_bytes).decode("utf-8")
     
     interaction = client.interactions.create(
@@ -44,4 +43,4 @@ def extract(pdf_path: str) -> Invoice:
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         raise SystemExit("Usage: python main.py sample.pdf")
-    print(extract(sys.argv[1]).model_dump_json(indent=2))
+    print(extract(Path(sys.argv[1]).read_bytes()).model_dump_json(indent=2))

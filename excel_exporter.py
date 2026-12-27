@@ -43,7 +43,7 @@ def save_record(invoice: Invoice, path: Path) -> None:
         value = data[name]
         if name in DATE_COLUMNS:
             value = parse_date(value)
-        sheet.cell(row=row_number, column=column_number, value=value)
+        cell = sheet.cell(row=row_number, column=column_number, value=value)
         if name in DATE_COLUMNS:
             cell.number_format = "yyyy-mm-dd"
         elif name in AMOUNT_COLUMNS:

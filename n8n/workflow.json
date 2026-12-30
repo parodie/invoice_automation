@@ -1,0 +1,180 @@
+{
+  "name": "invoice process automation",
+  "nodes": [
+    {
+      "parameters": {
+        "downloadAttachments": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "611c1c66-26af-44a2-99bc-ae81c25c03be",
+      "name": "Email Trigger (IMAP)",
+      "credentials": {
+        "imap": {
+          "id": "TxJplN7SaCAzsvrm",
+          "name": "IMAP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/process",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "APP_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "23b10bc1-4b21-4749-a127-0c20355fadac",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "fromEmail@gmail.com",
+        "toEmail": "toEmail@gmail.com",
+        "subject": "=Invoice to review: {{ $('Keep PDFs').item.json.filename }}",
+        "html": "=<p>Invoice to review: <b>{{ $('Keep PDFs').item.json.filename }}</b></p>\n<p>Status: {{ $json.status }}<br>Issues: {{ $json.issues?.join(', ') || 'none' }}</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "71e051b0-7c9b-4fe2-b2ff-a4882e5b18c3",
+      "name": "Send an Email",
+      "webhookId": "24825a5e-1fba-40d4-8553-021d7cf389ed",
+      "credentials": {
+        "smtp": {
+          "id": "cLkVxxK02u8LXT41",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "fromEmail@gmail.com",
+        "toEmail": "toEmail@gmail.com",
+        "subject": "=Invoice failed: {{ $('Keep PDFs').item.json.filename }}",
+        "html": "=<p>Invoice failed: {{ $('Keep PDFs').item.json.filename }}<p>\n<p>Could not process {{ $('Keep PDFs').item.json.filename }}.</p>\n<p>Check the API logs, then send it again.</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        96
+      ],
+      "id": "63288264-4ae2-4dc7-974c-d73fec55f0a4",
+      "name": "Send an Email1",
+      "webhookId": "ab4ab337-69b7-44e6-a920-38835605a6f0",
+      "credentials": {
+        "smtp": {
+          "id": "cLkVxxK02u8LXT41",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\nfor (const item of $input.all()) {\n  for (const file of Object.values(item.binary ?? {})) {\n    if (file.fileName?.toLowerCase().endsWith('.pdf')) {\n      results.push({ json: { filename: file.fileName }, binary: { data: file }});\n    }\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "efe890c5-d3bf-48e1-affc-578ab690b9a0",
+      "name": "Keep PDFs"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Email Trigger (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "Keep PDFs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send an Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep PDFs": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "cc0c6eac-522a-48c1-b7d8-547becfd4ce8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "41e8fb3cd3d6b256042d3708eca6ac4774a15bd8236e9e966f15cd883af69741"
+  },
+  "nodeGroups": [],
+  "id": "kArTBG6ja6L15M6O",
+  "tags": []
+}
